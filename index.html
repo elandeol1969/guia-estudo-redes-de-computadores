@@ -1,0 +1,638 @@
+<!-- Chosen Palette: Harmony Study (Neutrals: Gray/White, Primary Accent: Blue-Gray, Secondary Accent: Soft Teal for highlights) -->
+<!-- Application Structure Plan: The SPA is structured as an interactive Dashboard/Study Guide. A fixed-position vertical navigation (sidebar on desktop, collapsible top bar on mobile) allows users to jump between the 6 main modules of the report (TCP/IP, Endereçamento, Diagnóstico, Equipamentos, Wi-Fi, Segurança). Key concepts are presented interactively: Comparisons (TCP vs UDP, IPv4 vs IPv6) use dynamic content switching (tabs/buttons) to facilitate direct review. Diagnostics are presented as a simulated flow. Equipment and Security are presented via expandable details/cards. This structure avoids linear report reading, prioritizing quick access to specific review topics, which is optimal for contest preparation. -->
+<!-- Visualization & Content Choices: 1. Protocol Comparison (TCP/UDP): Goal -> Compare -> Presentation Method -> Dynamic Content Switch (Tabs) -> Interaction -> Click to toggle view -> Justification -> Clear, direct comparison of key attributes (reliability, speed). Library/Method -> Vanilla JS. 2. Layer Diagram: Goal -> Organize -> Presentation Method -> HTML/Tailwind Diagram -> Interaction -> Click on layer for detail text update -> Justification -> Visual representation of the TCP/IP stack with context. Library/Method -> Vanilla JS. 3. Wi-Fi Security Timeline: Goal -> Change/Inform -> Presentation Method -> Interactive Progress Bar/Timeline -> Interaction -> Hover/Click security version for detail text update -> Justification -> Shows progression and status (Obsolete, Recommended). Library/Method -> Vanilla JS. 4. Diagnostic Simulation: Goal -> Inform/Procedure -> Presentation Method -> Textual step-by-step with dynamic output box -> Interaction -> Click step button to reveal simulated output -> Justification -> Teaches procedural steps for troubleshooting. Library/Method -> Vanilla JS. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo de Redes - CPU PE 2025</title>
+    <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fc; }
+        .sidebar { transition: transform 0.3s ease-in-out; }
+        .section-nav-link { border-radius: 0.5rem; }
+        .active-section { background-color: #e0f2f1; color: #00897b; font-weight: 600; }
+        .card { transition: transform 0.2s, box-shadow 0.2s; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0, 0, 0, 0.08); }
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; height: 350px; max-height: 400px; }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); position: fixed; z-index: 20; height: 100%; } .sidebar.open { transform: translateX(0); box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2); } .main-content { margin-left: 0; } }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Mobile Menu Button -->
+    <button id="menu-toggle" class="md:hidden fixed top-4 left-4 z-30 p-2 bg-teal-600 text-white rounded-full shadow-lg">
+        ☰
+    </button>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar bg-white w-64 p-4 fixed h-full shadow-xl md:shadow-none md:translate-x-0 z-20">
+        <h2 class="text-2xl font-bold text-teal-700 mb-6">Guia de Estudo</h2>
+        <nav>
+            <a href="#intro" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer active-section" data-section="intro">
+                <span class="text-xl mr-2">🎯</span> Visão Geral
+            </a>
+            <a href="#tcpip" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="tcpip">
+                <span class="text-xl mr-2">📚</span> TCP/IP & Protocolos
+            </a>
+            <a href="#ip" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="ip">
+                <span class="text-xl mr-2">🔢</span> Endereçamento IP
+            </a>
+            <a href="#diag" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="diag">
+                <span class="text-xl mr-2">🔧</span> Diagnóstico Básico
+            </a>
+            <a href="#equip" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="equip">
+                <span class="text-xl mr-2">🔌</span> Equipamentos & Cabos
+            </a>
+            <a href="#wifi" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="wifi">
+                <span class="text-xl mr-2">📶</span> Redes Sem Fio
+            </a>
+            <a href="#seg" class="section-nav-link block p-3 mb-2 text-gray-700 hover:bg-gray-100 cursor-pointer" data-section="seg">
+                <span class="text-xl mr-2">🔒</span> Noções de Segurança
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content md:ml-64 p-4 md:p-8 min-h-screen">
+        <header id="header" class="mb-10 pt-4">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-700 leading-tight">Redes de Computadores</h1>
+            <p class="text-xl text-teal-600 mt-2">Guia interativo para estudos acerca do Tema "Redes de Computadores"</p>
+        </header>
+
+        <!-- Dynamic Content Sections -->
+        <div id="content-container">
+            <!-- 1. Visão Geral (Default View) -->
+            <section id="intro" class="study-section space-y-8 p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">🎯 Visão Geral e Foco do Estudo</h2>
+                <p class="text-lg text-gray-600">
+                    Esta seção oferece um resumo dos tópicos e a importância de cada módulo do tema. Utilize a navegação lateral para alternar entre os módulos de estudo. O foco é a memorização de conceitos-chave, diferenças entre protocolos e a função dos equipamentos.
+                </p>
+
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="card p-4 bg-blue-50 border-l-4 border-blue-500 rounded-lg shadow-md">
+                        <p class="text-2xl font-bold text-blue-700">6</p>
+                        <p class="text-sm text-gray-600">Módulos de Estudo</p>
+                    </div>
+                    <div class="card p-4 bg-teal-50 border-l-4 border-teal-500 rounded-lg shadow-md">
+                        <p class="text-2xl font-bold text-teal-700">3</p>
+                        <p class="text-sm text-gray-600">Comparativos Cruciais (Ex: TCP vs UDP)</p>
+                    </div>
+                    <div class="card p-4 bg-red-50 border-l-4 border-red-500 rounded-lg shadow-md">
+                        <p class="text-2xl font-bold text-red-700">5+</p>
+                        <p class="text-sm text-gray-600">Ferramentas de Diagnóstico</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. TCP/IP & Protocolos -->
+            <section id="tcpip" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">📚 Módulo 1: TCP/IP & Protocolos</h2>
+                <p class="text-lg text-gray-600">
+                    A arquitetura TCP/IP é a base da internet. Nesta seção, explore a função das camadas e a diferença fundamental entre os protocolos de transporte, que é um tema recorrente em provas.
+                </p>
+
+                <div class="md:grid md:grid-cols-2 gap-8">
+                    <!-- Diagrama da Pilha TCP/IP Interativo -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-teal-600">Estrutura: O Modelo TCP/IP</h3>
+                        <div id="tcpip-diagram-container" class="space-y-2">
+                            <button data-layer="4" class="w-full p-2 text-left bg-gray-100 rounded hover:bg-teal-200">Camada 4: Aplicação (HTTP, SMTP)</button>
+                            <button data-layer="3" class="w-full p-2 text-left bg-gray-100 rounded hover:bg-teal-200">Camada 3: Transporte (TCP, UDP)</button>
+                            <button data-layer="2" class="w-full p-2 text-left bg-gray-100 rounded hover:bg-teal-200">Camada 2: Rede (IP)</button>
+                            <button data-layer="1" class="w-full p-2 text-left bg-gray-100 rounded hover:bg-teal-200">Camada 1: Enlace (MAC, Cabos)</button>
+                        </div>
+                        <div id="layer-detail" class="mt-4 p-4 bg-gray-50 border-l-4 border-teal-500 rounded-lg text-sm">
+                            Clique em uma camada para ver a sua função principal.
+                        </div>
+                    </div>
+
+                    <!-- Comparativo TCP vs UDP -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-teal-600">Comparativo: TCP vs UDP</h3>
+                        <div class="flex space-x-2 mb-4">
+                            <button onclick="updateComparison('tcp')" id="btn-tcp" class="px-4 py-2 bg-teal-600 text-white font-medium rounded-lg shadow-md hover:bg-teal-700">TCP</button>
+                            <button onclick="updateComparison('udp')" id="btn-udp" class="px-4 py-2 bg-gray-200 text-gray-700 font-medium rounded-lg shadow-md hover:bg-gray-300">UDP</button>
+                        </div>
+                        <div id="protocol-comparison" class="p-4 bg-white border border-gray-200 rounded-lg shadow-inner">
+                            <!-- Conteúdo dinâmico será injetado aqui -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparativo IPv4 vs IPv6 -->
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-teal-600">Comparativo: IPv4 vs IPv6</h3>
+                <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-inner">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Característica</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IPv4</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IPv6</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Tamanho do Endereço</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">32 bits</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">128 bits</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Representação</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Decimal pontuada (Ex: 192.168.1.1)</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Hexadecimal por dois pontos (Ex: 2001:db8::1)</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Segurança</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Opcional (IPsec adicionado)</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Integrada (IPsec obrigatório)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. Endereçamento IP -->
+            <section id="ip" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">🔢 Módulo 2: Endereçamento IP</h2>
+                <p class="text-lg text-gray-600">
+                    Compreender o endereçamento IP é crucial, especialmente a diferença entre Rede, Host, Broadcast e as faixas privadas.
+                </p>
+
+                <!-- Cards de Conceitos Chave -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="card p-4 bg-gray-100 rounded-lg border-l-4 border-blue-400">
+                        <p class="font-bold text-blue-700">Endereço de Rede</p>
+                        <p class="text-sm mt-1">Primeiro endereço do bloco. Identifica a rede. Host bits = 0.</p>
+                    </div>
+                    <div class="card p-4 bg-gray-100 rounded-lg border-l-4 border-blue-400">
+                        <p class="font-bold text-blue-700">Endereço de Host</p>
+                        <p class="text-sm mt-1">Endereços válidos atribuíveis a dispositivos (Hosts). Exclui Rede e Broadcast.</p>
+                    </div>
+                    <div class="card p-4 bg-gray-100 rounded-lg border-l-4 border-blue-400">
+                        <p class="font-bold text-blue-700">Endereço de Broadcast</p>
+                        <p class="text-sm mt-1">Último endereço do bloco. Envia dados para todos na rede. Host bits = 1.</p>
+                    </div>
+                    <div class="card p-4 bg-gray-100 rounded-lg border-l-4 border-blue-400">
+                        <p class="font-bold text-blue-700">Notação CIDR</p>
+                        <p class="text-sm mt-1">Indica o número de bits de rede. Ex: /24 é 255.255.255.0.</p>
+                    </div>
+                </div>
+
+                <!-- Tabela de Endereços Privados (RFC 1918) -->
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-teal-600">Endereços Privados (RFC 1918)</h3>
+                <p class="text-sm text-gray-600 mb-2">Esses intervalos são reservados para redes locais (LANs) e não são roteáveis na internet pública.</p>
+                <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-inner overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr class="bg-red-50">
+                                <th class="px-6 py-3 text-left text-xs font-medium text-red-700 uppercase tracking-wider">Classe</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-red-700 uppercase tracking-wider">Intervalo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-red-700 uppercase tracking-wider">Prefixo Padrão</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">A</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">10.0.0.0 até 10.255.255.255</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">/8</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">B</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">172.16.0.0 até 172.31.255.255</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">/12</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">C</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">192.168.0.0 até 192.168.255.255</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">/16</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. Diagnóstico Básico de Problemas -->
+            <section id="diag" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">🔧 Módulo 3: Diagnóstico Básico de Problemas</h2>
+                <p class="text-lg text-gray-600">
+                    Simule um diagnóstico de rede passo a passo usando as ferramentas de linha de comando. Clique em cada etapa para ver a função da ferramenta e um exemplo de saída.
+                </p>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Simulador de Diagnóstico -->
+                    <div class="space-y-4">
+                        <h3 class="text-xl font-semibold text-teal-600">Sequência de Diagnóstico</h3>
+                        <button onclick="runDiagnostic('ipconfig')" class="w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-teal-100 border-l-4 border-gray-300">
+                            1. Checar a Configuração Local (ipconfig/ifconfig)
+                        </button>
+                        <button onclick="runDiagnostic('ping_gw')" class="w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-teal-100 border-l-4 border-gray-300">
+                            2. Testar o Gateway (ping)
+                        </button>
+                        <button onclick="runDiagnostic('ping_ext')" class="w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-teal-100 border-l-4 border-gray-300">
+                            3. Testar a Internet (ping 8.8.8.8)
+                        </button>
+                        <button onclick="runDiagnostic('nslookup')" class="w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-teal-100 border-l-4 border-gray-300">
+                            4. Testar a Resolução de Nomes (nslookup)
+                        </button>
+                        <button onclick="runDiagnostic('tracert')" class="w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-teal-100 border-l-4 border-gray-300">
+                            5. Traçar a Rota (tracert/traceroute)
+                        </button>
+                    </div>
+
+                    <!-- Output e Detalhes da Ferramenta -->
+                    <div class="bg-gray-800 text-white p-4 rounded-lg shadow-xl">
+                        <h3 class="font-mono text-lg text-teal-400 mb-2">OUTPUT SIMULADO</h3>
+                        <pre id="diag-output" class="font-mono text-sm whitespace-pre-wrap">Selecione uma etapa de diagnóstico ao lado.</pre>
+                        <p id="diag-detail" class="text-xs mt-3 text-gray-400">A função principal da ferramenta será exibida aqui.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Cabeamento e Equipamentos de Rede -->
+            <section id="equip" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">🔌 Módulo 4: Equipamentos & Cabos</h2>
+                <p class="text-lg text-gray-600">
+                    A diferença entre os equipamentos é um tópico fundamental. Utilize os cards abaixo para revisar a função e a camada de operação de cada dispositivo.
+                </p>
+
+                <h3 class="text-xl font-semibold mb-3 text-teal-600">Equipamentos: Função e Camada (Modelo TCP/IP)</h3>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="card p-5 bg-gray-50 rounded-xl border-l-4 border-yellow-500">
+                        <p class="text-2xl font-bold text-yellow-700">HUB</p>
+                        <p class="text-sm font-semibold mt-1">Camada 1 (Física)</p>
+                        <p class="text-sm mt-2">Repetidor "burro". Reenvia o sinal para todas as portas, causando colisões.</p>
+                    </div>
+                    <div class="card p-5 bg-gray-50 rounded-xl border-l-4 border-blue-500">
+                        <p class="text-2xl font-bold text-blue-700">SWITCH</p>
+                        <p class="text-sm font-semibold mt-1">Camada 2 (Enlace)</p>
+                        <p class="text-sm mt-2">Comutador inteligente. Usa o **Endereço MAC** para enviar quadros ao destino correto.</p>
+                    </div>
+                    <div class="card p-5 bg-gray-50 rounded-xl border-l-4 border-red-500">
+                        <p class="text-2xl font-bold text-red-700">ROTEADOR</p>
+                        <p class="text-sm font-semibold mt-1">Camada 3 (Rede)</p>
+                        <p class="text-sm mt-2">Conecta redes diferentes. Usa o **Endereço IP** para tomar decisões de rota.</p>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-teal-600">Cabeamento (UTP vs Fibra)</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="card p-4 bg-gray-50 rounded-lg border-l-4 border-green-500">
+                        <p class="font-bold text-green-700">Par Trançado (UTP)</p>
+                        <p class="text-sm mt-1">Transmissão elétrica. Conector RJ45. Categorias (Cat 5e, Cat 6). Padrões T568A e T568B.</p>
+                    </div>
+                    <div class="card p-4 bg-gray-50 rounded-lg border-l-4 border-purple-500">
+                        <p class="font-bold text-purple-700">Fibra Óptica</p>
+                        <p class="text-sm mt-1">Transmissão por luz. Imune a interferência. Altíssima velocidade e distância. Tipos: Monomodo (Laser) e Multimodo (LED).</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. Redes Sem Fio -->
+            <section id="wifi" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">📶 Módulo 5: Redes Sem Fio</h2>
+                <p class="text-lg text-gray-600">
+                    As redes Wi-Fi (Padrão 802.11) têm sua própria evolução de segurança e frequência. A evolução dos protocolos de segurança é um ponto de alta incidência em concursos.
+                </p>
+
+                <!-- Comparativo de Frequências -->
+                <h3 class="text-xl font-semibold mb-3 text-teal-600">Frequências: 2.4 GHz vs 5 GHz</h3>
+                <div class="grid md:grid-cols-2 gap-4 text-sm">
+                    <div class="p-3 bg-red-50 rounded-lg">
+                        <p class="font-bold text-red-700">2.4 GHz:</p>
+                        <p>Maior alcance, atravessa paredes. Mais lento e sujeito a interferência.</p>
+                    </div>
+                    <div class="p-3 bg-green-50 rounded-lg">
+                        <p class="font-bold text-green-700">5 GHz:</p>
+                        <p>Mais rápido, menos interferência. Menor alcance e dificuldade em obstáculos.</p>
+                    </div>
+                </div>
+
+                <!-- Timeline Interativa de Segurança Wi-Fi -->
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-teal-600">Evolução da Segurança (Clique para Detalhe)</h3>
+                <div class="flex justify-between items-center relative py-4">
+                    <div class="absolute inset-y-0 left-0 right-0 h-1 bg-gray-200"></div>
+                    <div id="security-timeline-progress" class="absolute inset-y-0 left-0 h-1 bg-teal-500 transition-all duration-500" style="width: 0%;"></div>
+
+                    <div data-sec="wep" class="timeline-point cursor-pointer w-8 h-8 rounded-full bg-gray-400 border-4 border-white z-10 text-center text-xs pt-1 font-bold transition-colors duration-300 hover:bg-red-500" title="WEP">W</div>
+                    <div data-sec="wpa" class="timeline-point cursor-pointer w-8 h-8 rounded-full bg-gray-400 border-4 border-white z-10 text-center text-xs pt-1 font-bold transition-colors duration-300 hover:bg-yellow-500" title="WPA">P1</div>
+                    <div data-sec="wpa2" class="timeline-point cursor-pointer w-8 h-8 rounded-full bg-gray-400 border-4 border-white z-10 text-center text-xs pt-1 font-bold transition-colors duration-300 hover:bg-green-500" title="WPA2">P2</div>
+                    <div data-sec="wpa3" class="timeline-point cursor-pointer w-8 h-8 rounded-full bg-gray-400 border-4 border-white z-10 text-center text-xs pt-1 font-bold transition-colors duration-300 hover:bg-blue-500" title="WPA3">P3</div>
+                </div>
+
+                <div id="security-detail" class="mt-4 p-4 bg-gray-50 border-l-4 border-teal-500 rounded-lg text-sm">
+                    Clique em um ponto na linha do tempo acima para ver o protocolo de segurança, o status e o método de criptografia.
+                </div>
+            </section>
+
+            <!-- 7. Noções de Segurança -->
+            <section id="seg" class="study-section space-y-8 hidden p-6 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-700 border-b-2 border-teal-500 pb-2">🔒 Módulo 6: Noções de Segurança</h2>
+                <p class="text-lg text-gray-600">
+                    A segurança de rede é baseada na Tríade CIA. Revise as principais ferramentas de defesa e as ameaças mais comuns cobradas em provas.
+                </p>
+
+                <h3 class="text-xl font-semibold mb-3 text-teal-600">Tríade da Segurança (CIA)</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="p-3 bg-teal-50 rounded-lg border-l-4 border-teal-600">
+                        <p class="font-bold text-teal-700">Confidencialidade</p>
+                        <p class="text-sm">Garantir que só usuários autorizados acessem a informação (Criptografia, Senhas).</p>
+                    </div>
+                    <div class="p-3 bg-teal-50 rounded-lg border-l-4 border-teal-600">
+                        <p class="font-bold text-teal-700">Integridade</p>
+                        <p class="text-sm">Garantir que a informação não foi alterada indevidamente (Hashes, Assinaturas Digitais).</p>
+                    </div>
+                    <div class="p-3 bg-teal-50 rounded-lg border-l-4 border-teal-600">
+                        <p class="font-bold text-teal-700">Disponibilidade</p>
+                        <p class="text-sm">Garantir que o sistema/serviço esteja acessível quando necessário (Backups, proteção contra DDoS).</p>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-teal-600">Ameaças Comuns (Clique para Detalhes)</h3>
+                <div id="threats-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <button data-threat="ransomware" class="card p-4 bg-red-100 rounded-xl hover:bg-red-200 text-left">
+                        <p class="font-bold text-red-800">1. Ransomware</p>
+                        <p class="text-xs text-gray-600 mt-1">Sequestro de dados por criptografia.</p>
+                    </button>
+                    <button data-threat="phishing" class="card p-4 bg-red-100 rounded-xl hover:bg-red-200 text-left">
+                        <p class="font-bold text-red-800">2. Phishing</p>
+                        <p class="text-xs text-gray-600 mt-1">Engenharia social para roubar credenciais.</p>
+                    </button>
+                    <button data-threat="ddos" class="card p-4 bg-red-100 rounded-xl hover:bg-red-200 text-left">
+                        <p class="font-bold text-red-800">3. DDoS</p>
+                        <p class="text-xs text-gray-600 mt-1">Inundação de tráfego que derruba o serviço (Disponibilidade).</p>
+                    </button>
+                    <button data-threat="worm" class="card p-4 bg-red-100 rounded-xl hover:bg-red-200 text-left">
+                        <p class="font-bold text-red-800">4. Worm</p>
+                        <p class="text-xs text-gray-600 mt-1">Malware que se replica sozinho pela rede.</p>
+                    </button>
+                    <button data-threat="mitm" class="card p-4 bg-red-100 rounded-xl hover:bg-red-200 text-left">
+                        <p class="font-bold text-red-800">5. Man-in-the-Middle</p>
+                        <p class="text-xs text-gray-600 mt-1">Interceptação de comunicação entre duas partes.</p>
+                    </button>
+                    <button data-threat="vpn" class="card p-4 bg-green-100 rounded-xl hover:bg-green-200 text-left">
+                        <p class="font-bold text-green-800">6. VPN (Ferramenta de Defesa)</p>
+                        <p class="text-xs text-gray-600 mt-1">Cria um túnel seguro (criptografado).</p>
+                    </button>
+                </div>
+
+                <div id="threat-detail" class="mt-4 p-4 bg-gray-50 border-l-4 border-red-500 rounded-lg text-sm">
+                    Clique em uma ameaça ou ferramenta de defesa acima para ver sua definição e relevância na segurança de redes.
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const studyData = {
+            layers: {
+                4: { title: "Camada 4: Aplicação", text: "Interage diretamente com os programas do usuário. Define a forma como os dados serão apresentados. (Ex: HTTP, FTP, SMTP, DNS)." },
+                3: { title: "Camada 3: Transporte", text: "Responsável pela comunicação ponta a ponta entre processos. Contém o TCP e o UDP, definindo a confiabilidade ou a velocidade da transmissão." },
+                2: { title: "Camada 2: Rede (ou Internet)", text: "Responsável pelo endereçamento lógico (IP) e pelo roteamento dos pacotes entre redes distintas. O protocolo principal é o IP." },
+                1: { title: "Camada 1: Enlace (ou Acesso à Rede)", text: "Lida com o endereçamento físico (MAC) e a transmissão de bits através do meio físico (cabos ou ar). Exemplos: Ethernet e Wi-Fi (802.11)." }
+            },
+            protocols: {
+                tcp: {
+                    title: "TCP (Transmission Control Protocol)",
+                    content: `
+                        <p class="font-bold text-lg text-teal-700 mb-2">Conceito Chave: Confiável e Orientado à Conexão</p>
+                        <ul class="list-disc list-inside space-y-1 text-sm text-gray-700">
+                            <li>Garante entrega, ordem e correção dos dados.</li>
+                            <li>Utiliza o Three-Way Handshake para estabelecer conexão.</li>
+                            <li>Possui mecanismos de retransmissão e controle de fluxo.</li>
+                            <li>Uso: Navegação Web (HTTP), Transferência de Arquivos (FTP), E-mail (SMTP).</li>
+                        </ul>
+                    `
+                },
+                udp: {
+                    title: "UDP (User Datagram Protocol)",
+                    content: `
+                        <p class="font-bold text-lg text-teal-700 mb-2">Conceito Chave: Rápido e Não Confiável</p>
+                        <ul class="list-disc list-inside space-y-1 text-sm text-gray-700">
+                            <li>Não garante entrega nem ordem. É "melhor esforço".</li>
+                            <li>Não há estabelecimento de conexão prévia (sem Handshake).</li>
+                            <li>Ideal para aplicações onde a velocidade é mais crítica que a perda de dados.</li>
+                            <li>Uso: Streaming de Vídeo, Jogos Online, Chamadas VoIP, DNS.</li>
+                        </ul>
+                    `
+                }
+            },
+            security: {
+                wep: { protocol: "WEP (Wired Equivalent Privacy)", status: "Obsoleto e INSEGURO", crypto: "Criptografia RC4. Facilmente quebrado, não use.", color: "red" },
+                wpa: { protocol: "WPA (Wi-Fi Protected Access)", status: "Vulnerável", crypto: "Criptografia TKIP. Melhor que WEP, mas ainda falho.", color: "yellow" },
+                wpa2: { protocol: "WPA2 (Wi-Fi Protected Access 2)", status: "Recomendado (Padrão-Ouro)", crypto: "Criptografia **AES**. Usado em WPA2-PSK (pessoal) e WPA2-Enterprise (corporativo).", color: "green" },
+                wpa3: { protocol: "WPA3 (Wi-Fi Protected Access 3)", status: "Mais Recente e Forte", crypto: "Criptografia AES/SAE. Oferece proteção superior contra ataques de força bruta.", color: "blue" }
+            },
+            threats: {
+                ransomware: { title: "Ransomware (Malware)", detail: "Software que criptografa os arquivos do usuário, exigindo um resgate (Ransom) para a chave de descriptografia. Afeta a **Disponibilidade**." },
+                phishing: { title: "Phishing (Engenharia Social)", detail: "Técnica de fraude onde o atacante se passa por uma entidade confiável (ex: banco, colega) para roubar credenciais ou informações sigilosas. Afeta a **Confidencialidade**." },
+                ddos: { title: "DDoS (Distributed Denial of Service)", detail: "Ataque que inunda o servidor com tráfego massivo de múltiplas fontes, impedindo que usuários legítimos acessem o serviço. Afeta a **Disponibilidade**." },
+                worm: { title: "Worm (Malware)", detail: "Programa malicioso que se autorreplica e se espalha pela rede explorando vulnerabilidades sem a necessidade de intervenção humana. Afeta a **Integridade** e **Disponibilidade**." },
+                mitm: { title: "Man-in-the-Middle (MitM)", detail: "Ataque de interceptação onde o invasor monitora e/ou altera secretamente a comunicação entre duas partes sem que elas percebam. Defesa: **HTTPS/VPN**." },
+                vpn: { title: "VPN (Virtual Private Network)", detail: "Ferramenta de Defesa. Cria um túnel criptografado seguro sobre uma rede pública (internet), garantindo a **Confidencialidade** e **Integridade** dos dados transmitidos." }
+            },
+            diag: {
+                ipconfig: {
+                    output: `
+> ipconfig /all
+
+...
+Adaptador Ethernet:
+  Endereço IPv4 . . . . . . . . . . : 192.168.1.50
+  Máscara de Sub-rede . . . . . . . : 255.255.255.0
+  Gateway Padrão. . . . . . . . . . : 192.168.1.1
+  Servidores DNS. . . . . . . . . . : 192.168.1.1, 8.8.8.8
+...
+`,
+                    detail: "FUNÇÃO: Exibe a configuração de IP da máquina (IP, Máscara, Gateway, DNS). ESSENCIAL: Verificar se a máquina tem um Gateway Padrão."
+                },
+                ping_gw: {
+                    output: `
+> ping 192.168.1.1
+
+Pinging 192.168.1.1 with 32 bytes of data:
+Reply from 192.168.1.1: bytes=32 time<1ms TTL=64
+Reply from 192.168.1.1: bytes=32 time<1ms TTL=64
+...
+`,
+                    detail: "FUNÇÃO: Testa a conectividade com o Gateway (Roteador). Se falhar ('Host de destino inacessível'), o problema está na rede local (cabo, placa ou o roteador)."
+                },
+                ping_ext: {
+                    output: `
+> ping 8.8.8.8
+
+Pinging 8.8.8.8 with 32 bytes of data:
+Reply from 8.8.8.8: bytes=32 time=15ms TTL=117
+Reply from 8.8.8.8: bytes=32 time=14ms TTL=117
+...
+`,
+                    detail: "FUNÇÃO: Testa a conectividade com a internet, usando um endereço IP conhecido (8.8.8.8 é o DNS do Google). Se falhar, o problema é externo ao Gateway ou na operadora."
+                },
+                nslookup: {
+                    output: `
+> nslookup google.com
+Server:  192.168.1.1
+Address: 192.168.1.1#53
+
+Non-authoritative answer:
+Name:    google.com
+Address: 142.251.42.228
+`,
+                    detail: "FUNÇÃO: Testa o servidor DNS (resolução de nomes). Se o 'ping 8.8.8.8' funcionar, mas o 'ping google.com' falhar, o DNS está com problemas."
+                },
+                tracert: {
+                    output: `
+> tracert 8.8.8.8
+
+Tracing route to 8.8.8.8 over a maximum of 30 hops
+  1    <1 ms    <1 ms    <1 ms  192.168.1.1 (Gateway)
+  2    10 ms    12 ms    11 ms  10.10.0.1 (Provedor)
+  3    25 ms    23 ms    24 ms  200.187.x.x (Roteador Externo)
+...
+`,
+                    detail: "FUNÇÃO: Traça a rota (salto por salto) que um pacote faz até o destino. Útil para identificar onde na rede externa a conexão está sendo interrompida."
+                }
+            }
+        };
+
+        let currentSection = 'intro';
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.study-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            document.querySelectorAll('.section-nav-link').forEach(link => {
+                link.classList.remove('active-section', 'bg-teal-100');
+                link.classList.add('bg-white');
+            });
+
+            document.querySelector(`[data-section="${sectionId}"]`).classList.add('active-section', 'bg-teal-100');
+            
+            currentSection = sectionId;
+            // Fecha a sidebar em dispositivos móveis após a navegação
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+        }
+
+        function updateComparison(protocol) {
+            const comparisonDiv = document.getElementById('protocol-comparison');
+            const data = studyData.protocols[protocol];
+
+            comparisonDiv.innerHTML = data.content;
+
+            document.getElementById('btn-tcp').classList.remove('bg-teal-600', 'text-white');
+            document.getElementById('btn-tcp').classList.add('bg-gray-200', 'text-gray-700');
+            document.getElementById('btn-udp').classList.remove('bg-teal-600', 'text-white');
+            document.getElementById('btn-udp').classList.add('bg-gray-200', 'text-gray-700');
+            
+            document.getElementById(`btn-${protocol}`).classList.add('bg-teal-600', 'text-white');
+            document.getElementById(`btn-${protocol}`).classList.remove('bg-gray-200', 'text-gray-700');
+        }
+
+        function updateLayerDetail(layer) {
+            const detailDiv = document.getElementById('layer-detail');
+            const data = studyData.layers[layer];
+            detailDiv.innerHTML = `<p class="font-bold text-teal-700">${data.title}</p><p class="mt-1">${data.text}</p>`;
+
+            document.querySelectorAll('#tcpip-diagram-container button').forEach(btn => {
+                btn.classList.remove('bg-teal-300', 'font-bold');
+            });
+            document.querySelector(`[data-layer="${layer}"]`).classList.add('bg-teal-300', 'font-bold');
+        }
+
+        function runDiagnostic(step) {
+            const outputPre = document.getElementById('diag-output');
+            const detailP = document.getElementById('diag-detail');
+            const data = studyData.diag[step];
+
+            outputPre.textContent = data.output;
+            detailP.textContent = data.detail;
+
+            document.querySelectorAll('#diag button').forEach(btn => {
+                btn.classList.remove('border-teal-500');
+                btn.classList.add('border-gray-300');
+            });
+            document.querySelector(`[onclick="runDiagnostic('${step}')"]`).classList.add('border-teal-500');
+        }
+
+        function showSecurityDetail(protocol) {
+            const detailDiv = document.getElementById('security-detail');
+            const data = studyData.security[protocol];
+            detailDiv.innerHTML = `<p class="font-bold text-lg text-${data.color}-700">${data.protocol}</p><p class="mt-1 font-semibold">Status: ${data.status}</p><p>Criptografia: ${data.crypto}</p>`;
+
+            const points = document.querySelectorAll('.timeline-point');
+            points.forEach(p => p.classList.remove('bg-teal-500', 'scale-125'));
+
+            const activePoint = document.querySelector(`[data-sec="${protocol}"]`);
+            if (activePoint) {
+                activePoint.classList.add('bg-teal-500', 'scale-125');
+                const index = Array.from(points).indexOf(activePoint);
+                const progress = (index / (points.length - 1)) * 100;
+                document.getElementById('security-timeline-progress').style.width = `${progress}%`;
+            }
+        }
+
+        function showThreatDetail(threatId) {
+            const detailDiv = document.getElementById('threat-detail');
+            const data = studyData.threats[threatId];
+            detailDiv.innerHTML = `<p class="font-bold text-lg text-red-700">${data.title}</p><p class="mt-1">${data.detail}</p>`;
+
+            document.querySelectorAll('#threats-container button').forEach(btn => {
+                btn.classList.remove('bg-red-300', 'font-extrabold', 'shadow-lg');
+            });
+            document.querySelector(`[data-threat="${threatId}"]`).classList.add('bg-red-300', 'font-extrabold', 'shadow-lg');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicializa a comparação de protocolos
+            updateComparison('tcp');
+            
+            // Inicializa os botões de navegação
+            document.querySelectorAll('.section-nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const sectionId = e.currentTarget.getAttribute('data-section');
+                    showSection(sectionId);
+                });
+            });
+
+            // Inicializa o diagrama TCP/IP
+            document.getElementById('tcpip-diagram-container').addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    updateLayerDetail(e.target.getAttribute('data-layer'));
+                }
+            });
+
+            // Inicializa a seção Wi-Fi
+            document.querySelectorAll('.timeline-point').forEach(point => {
+                point.addEventListener('click', (e) => {
+                    showSecurityDetail(e.target.getAttribute('data-sec'));
+                });
+            });
+            showSecurityDetail('wpa2'); // Padrão inicial
+
+            // Inicializa a seção de Segurança
+            document.getElementById('threats-container').addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (button) {
+                    showThreatDetail(button.getAttribute('data-threat'));
+                }
+            });
+
+            // Inicializa a Visão Geral
+            showSection('intro');
+
+            // Toggle para Menu Mobile
+            document.getElementById('menu-toggle').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+        });
+    </script>
+</body>
+</html>
